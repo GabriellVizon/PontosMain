@@ -1,6 +1,19 @@
-const BARRA_BONITA_CENTER = [-22.4946, -48.5588];
+const DEFAULT_CITY = {
+  slug: 'barra-bonita-sp',
+  nome: 'Barra Bonita',
+  uf: 'SP',
+  marca: 'BarraBus',
+  titulo: 'Transporte publico em tempo real',
+  descricao: 'Encontre pontos, linhas e horarios de onibus em Barra Bonita.',
+  centro: {
+    lat: -22.4946,
+    lng: -48.5588,
+    zoom: 13,
+  },
+};
 
 const state = {
+  cidade: DEFAULT_CITY,
   pontos: [],
   linhas: [],
   horarios: [],
@@ -17,6 +30,7 @@ const els = {
   sidebar: document.getElementById('sidebar'),
   sidebarOverlay: document.getElementById('sidebarOverlay'),
   mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+  citySelect: document.getElementById('citySelect'),
   searchInput: document.getElementById('searchInput'),
   searchMobileBtn: document.getElementById('searchMobileBtn'),
   heroBtn: document.getElementById('heroBtn'),
@@ -55,25 +69,84 @@ async function init() {
 }
 
 async function carregarDados() {
-  const [pontosRes, linhasRes, horariosRes] = await Promise.all([
-    fetch('./dados/pontos.json'),
-    fetch('./dados/linhas.json'),
-    fetch('./dados/horarios.json'),
+  const citySlug = getCitySlugFromUrl();
+  const basePath = citySlug ? `./cidades/${citySlug}` : './dados';
+  const [cidadeRes, pontosRes, linhasRes, horariosRes] = await Promise.all([
+    fetch(`${basePath}/cidade.json`),
+    fetch(`${basePath}/pontos.json`),
+    fetch(`${basePath}/linhas.json`),
+    fetch(`${basePath}/horarios.json`),
   ]);
 
   if (!pontosRes.ok || !linhasRes.ok || !horariosRes.ok) {
     throw new Error('Falha ao buscar arquivos JSON');
   }
 
+  const cidade = cidadeRes.ok ? await cidadeRes.json() : DEFAULT_CITY;
   const [pontos, linhas, horarios] = await Promise.all([
     pontosRes.json(),
     linhasRes.json(),
     horariosRes.json(),
   ]);
 
+  state.cidade = normalizeCityConfig(cidade);
   state.pontos = pontos;
   state.linhas = linhas;
   state.horarios = horarios;
+  applyCityConfig();
+}
+
+function getCitySlugFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return normalizeSlug(params.get('cidade'));
+}
+
+function normalizeSlug(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]/g, '');
+}
+
+function normalizeCityConfig(cidade) {
+  return {
+    ...DEFAULT_CITY,
+    ...cidade,
+    centro: {
+      ...DEFAULT_CITY.centro,
+      ...(cidade?.centro || {}),
+    },
+  };
+}
+
+function applyCityConfig() {
+  const cidade = state.cidade;
+  const cityLabel = `${cidade.nome}, ${cidade.uf}`;
+
+  document.title = `${cidade.marca} - ${cidade.titulo}`;
+  setText('[data-config="brand"]', cidade.marca);
+  setText('[data-config="city"]', cidade.nome);
+  setText('[data-config="cityLabel"]', cityLabel);
+  setText('[data-config="heroTitle"], .hero-title span', cidade.descricao);
+  setText('[data-config="footerDescription"], .footer-desc', `Simplificando o transporte publico em ${cidade.nome} com dados precisos e tecnologia de ponta.`);
+  setText('[data-config="copyright"], .footer-bottom span:first-child', `© ${new Date().getFullYear()} ${cidade.marca}. Todos os direitos reservados.`);
+  setText('[data-config="developedFor"], .footer-bottom span:last-child', `Desenvolvido para ${cityLabel}`);
+
+  if (els.citySelect) {
+    els.citySelect.value = getCitySlugFromUrl();
+  }
+
+  syncCityLinks();
+
+  if (state.map) {
+    state.map.setView([cidade.centro.lat, cidade.centro.lng], cidade.centro.zoom);
+  }
+}
+
+function setText(selector, text) {
+  document.querySelectorAll(selector).forEach((element) => {
+    element.textContent = text;
+  });
 }
 
 function setupNavigation() {
@@ -120,6 +193,10 @@ function setupNavigation() {
 }
 
 function setupInteractions() {
+  els.citySelect?.addEventListener('change', () => {
+    navigateToCity(els.citySelect.value);
+  });
+
   els.heroBtn?.addEventListener('click', () => requestUserLocation({ scrollToNearby: true }));
 
   els.searchInput?.addEventListener('input', () => {
@@ -182,6 +259,32 @@ function setupInteractions() {
     if (stopCard && !event.target.closest('a')) {
       selectStop(Number(stopCard.dataset.stopId));
     }
+  });
+}
+
+function navigateToCity(slug) {
+  const url = new URL(window.location.href);
+
+  if (slug) {
+    url.searchParams.set('cidade', slug);
+  } else {
+    url.searchParams.delete('cidade');
+  }
+
+  window.location.href = `${url.pathname}${url.search}${url.hash}`;
+}
+
+function syncCityLinks() {
+  const slug = getCitySlugFromUrl();
+  const suffix = slug ? `?cidade=${slug}` : '';
+
+  document.querySelectorAll('a[href="pontos.html"]').forEach((link) => {
+    link.setAttribute('href', `pontos.html${suffix}`);
+  });
+
+  document.querySelectorAll('a[href="index.html"], a[href="index.html#mapa"]').forEach((link) => {
+    const hash = link.getAttribute('href')?.includes('#mapa') ? '#mapa' : '';
+    link.setAttribute('href', `index.html${suffix}${hash}`);
   });
 }
 
@@ -359,7 +462,7 @@ function initMap() {
   state.map = L.map('map', {
     zoomControl: true,
     scrollWheelZoom: true,
-  }).setView(BARRA_BONITA_CENTER, 13);
+  }).setView([state.cidade.centro.lat, state.cidade.centro.lng], state.cidade.centro.zoom);
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,

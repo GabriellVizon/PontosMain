@@ -1,0 +1,18 @@
+{
+  "slug": "botucatu-sp",
+  "nome": "Botucatu",
+  "uf": "SP",
+  "marca": "BotucatuBus",
+  "titulo": "Transporte publico em tempo real",
+  "descricao": "Encontre pontos, linhas e horarios de onibus em Botucatu.",
+  "centro": {
+    "lat": -22.8858,
+    "lng": -48.4450,
+    "zoom": 13
+  },
+  "contatoComercial": {
+    "nome": "Sua empresa",
+    "whatsapp": "",
+    "email": ""
+  }
+}

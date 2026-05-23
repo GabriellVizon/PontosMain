@@ -170,6 +170,33 @@
             flex: 1;
             justify-content: flex-end;
         }
+        .city-switcher {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 8px 10px;
+        }
+        .city-switcher i {
+            color: var(--red);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .city-select {
+            min-width: 150px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+        }
+        .city-select option {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
         .search-box {
             display: flex;
             align-items: center;
@@ -996,6 +1023,9 @@
             .mobile-menu-btn {
                 display: block;
             }
+            .city-select {
+                min-width: 128px;
+            }
             .search-box {
                 width: 160px;
             }
@@ -1038,6 +1068,14 @@
         @media (max-width: 480px) {
             .topbar {
                 position: relative;
+            }
+            .city-switcher {
+                flex: 1;
+                min-width: 0;
+            }
+            .city-select {
+                width: 100%;
+                min-width: 0;
             }
             .search-box {
                 display: none;
@@ -1087,7 +1125,7 @@
                 <div class="sidebar-logo-icon">
                     <i class="ti ti-bus"></i>
                 </div>
-                <span>BarraBus</span>
+                <span data-config="brand">BarraBus</span>
             </div>
             <a href="#inicio" class="sidebar-link active">
                 <i class="ti ti-home"></i> INÍCIO
@@ -1108,12 +1146,21 @@
                     <div class="topbar-brand-icon">
                         <i class="ti ti-bus"></i>
                     </div>
-                    <span>BarraBus</span>
+                    <span data-config="brand">BarraBus</span>
                 </div>
                 <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
                     <i class="ti ti-menu-2"></i>
                 </button>
                 <div class="topbar-right">
+                    <label class="city-switcher" for="citySelect">
+                        <i class="ti ti-building-community"></i>
+                        <select class="city-select" id="citySelect" aria-label="Escolher cidade">
+                            <option value="">Barra Bonita</option>
+                            <option value="jau-sp">Jau</option>
+                            <option value="botucatu-sp">Botucatu</option>
+                            <option value="bauru-sp">Bauru</option>
+                        </select>
+                    </label>
                     <div class="search-box" id="searchBox">
                         <i class="ti ti-search"></i>
                         <input type="search" id="searchInput" placeholder="Buscar pontos, bairros ou linhas..." aria-label="Buscar pontos, bairros ou linhas">
@@ -1239,7 +1286,7 @@
                             <div class="footer-logo-icon">
                                 <i class="ti ti-bus"></i>
                             </div>
-                            <span>BarraBus</span>
+                            <span data-config="brand">BarraBus</span>
                         </div>
                         <p class="footer-desc">
                             Simplificando o transporte público em Barra Bonita com dados precisos e tecnologia de ponta.

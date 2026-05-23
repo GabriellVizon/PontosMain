@@ -1,0 +1,18 @@
+{
+  "slug": "modelo-cidade",
+  "nome": "Jau-SP",
+  "uf": "SP",
+  "marca": "CidadeBus",
+  "titulo": "Transporte publico em tempo real",
+  "descricao": "Encontre pontos, linhas e horarios de onibus em Nome da Cidade.",
+  "centro": {
+    "lat": -22.0000,
+    "lng": -48.0000,
+    "zoom": 13
+  },
+  "contatoComercial": {
+    "nome": "Sua empresa",
+    "whatsapp": "",
+    "email": ""
+  }
+}

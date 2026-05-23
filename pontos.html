@@ -156,6 +156,33 @@
             align-items: center;
             gap: 12px;
         }
+        .city-switcher {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 8px 10px;
+        }
+        .city-switcher i {
+            color: var(--red);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .city-select {
+            min-width: 150px;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+        }
+        .city-select option {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
         .search-box {
             display: flex;
             align-items: center;
@@ -690,8 +717,10 @@
             .topbar { padding: 12px 8px; flex-wrap: wrap; gap: 8px; }
             .search-box { width: 140px; }
             .direction-tabs { flex-wrap: wrap; }
+            .sidebar { display: none; }
         }
         @media (max-width: 480px) {
+            .sidebar { display: none; }
             .page-title { font-size: 22px; line-height: 28px; }
             .filter-tags { gap: 6px; }
             .filter-tag { padding: 7px 14px; font-size: 12px; }
@@ -732,9 +761,20 @@
                 <div class="topbar-brand-icon">
                     <i class="ti ti-bus"></i>
                 </div>
+                <a href="index.html">
                 <span>BarraBus</span>
+                </a>
             </div>
             <div class="topbar-right">
+                <label class="city-switcher" for="citySelect">
+                    <i class="ti ti-building-community"></i>
+                    <select class="city-select" id="citySelect" aria-label="Escolher cidade">
+                        <option value="">Barra Bonita</option>
+                        <option value="jau-sp">Jau</option>
+                        <option value="botucatu-sp">Botucatu</option>
+                        <option value="bauru-sp">Bauru</option>
+                    </select>
+                </label>
                 <div class="search-box">
                     <i class="ti ti-search"></i>
                     <input type="search" id="searchInput" placeholder="Buscar pontos, bairros ou linhas...">
@@ -1042,7 +1082,22 @@
     </script>
     <script>
         (function() {
+            var DEFAULT_CITY = {
+                slug: 'barra-bonita-sp',
+                nome: 'Barra Bonita',
+                uf: 'SP',
+                marca: 'BarraBus',
+                titulo: 'Linhas e Horarios',
+                descricao: 'Carregando pontos cadastrados em Barra Bonita.',
+                centro: {
+                    lat: -22.4946,
+                    lng: -48.5588,
+                    zoom: 13
+                }
+            };
+
             var state = {
+                cidade: DEFAULT_CITY,
                 pontos: [],
                 linhas: [],
                 horarios: [],
@@ -1056,6 +1111,7 @@
             };
 
             var els = {
+                citySelect: document.getElementById('citySelect'),
                 searchInput: document.getElementById('searchInput'),
                 filterTags: document.querySelectorAll('#filterTags .filter-tag'),
                 pointsGrid: document.getElementById('pointsGrid'),
@@ -1081,21 +1137,30 @@
                 bindEvents();
 
                 try {
+                    var citySlug = getCitySlugFromUrl();
+                    var basePath = citySlug ? './cidades/' + citySlug : './dados';
                     var responses = await Promise.all([
-                        fetch('./dados/pontos.json'),
-                        fetch('./dados/linhas.json'),
-                        fetch('./dados/horarios.json')
+                        fetch(basePath + '/cidade.json'),
+                        fetch(basePath + '/pontos.json'),
+                        fetch(basePath + '/linhas.json'),
+                        fetch(basePath + '/horarios.json')
                     ]);
 
-                    if (responses.some(function(response) { return !response.ok; })) {
+                    if (!responses[1].ok || !responses[2].ok || !responses[3].ok) {
                         throw new Error('Falha ao carregar os arquivos JSON.');
                     }
 
-                    var data = await Promise.all(responses.map(function(response) { return response.json(); }));
+                    state.cidade = responses[0].ok ? normalizeCityConfig(await responses[0].json()) : DEFAULT_CITY;
+                    var data = await Promise.all([
+                        responses[1].json(),
+                        responses[2].json(),
+                        responses[3].json()
+                    ]);
                     state.pontos = data[0];
                     state.linhas = data[1];
                     state.horarios = data[2];
 
+                    applyCityConfig();
                     initMap();
                     renderMapMarkers();
                     render();
@@ -1109,7 +1174,67 @@
                 }
             }
 
+            function getCitySlugFromUrl() {
+                var params = new URLSearchParams(window.location.search);
+                return normalizeSlug(params.get('cidade'));
+            }
+
+            function normalizeSlug(value) {
+                return String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+            }
+
+            function normalizeCityConfig(cidade) {
+                return Object.assign({}, DEFAULT_CITY, cidade, {
+                    centro: Object.assign({}, DEFAULT_CITY.centro, cidade && cidade.centro ? cidade.centro : {})
+                });
+            }
+
+            function navigateToCity(slug) {
+                var url = new URL(window.location.href);
+                if (slug) {
+                    url.searchParams.set('cidade', slug);
+                } else {
+                    url.searchParams.delete('cidade');
+                }
+                window.location.href = url.pathname + url.search + url.hash;
+            }
+
+            function applyCityConfig() {
+                var cidade = state.cidade;
+                document.title = cidade.marca + ' - ' + cidade.titulo;
+                document.querySelectorAll('.sidebar-logo span, .topbar-brand span').forEach(function(element) {
+                    element.textContent = cidade.marca;
+                });
+                if (els.citySelect) {
+                    els.citySelect.value = getCitySlugFromUrl();
+                }
+                syncCityLinks();
+                if (els.pageSubtitle) {
+                    els.pageSubtitle.textContent = 'Carregando pontos cadastrados em ' + cidade.nome + '.';
+                }
+            }
+
+            function syncCityLinks() {
+                var slug = getCitySlugFromUrl();
+                var suffix = slug ? '?cidade=' + slug : '';
+
+                document.querySelectorAll('a[href="pontos.html"]').forEach(function(link) {
+                    link.setAttribute('href', 'pontos.html' + suffix);
+                });
+
+                document.querySelectorAll('a[href="index.html"], a[href="index.html#mapa"]').forEach(function(link) {
+                    var hash = link.getAttribute('href').indexOf('#mapa') >= 0 ? '#mapa' : '';
+                    link.setAttribute('href', 'index.html' + suffix + hash);
+                });
+            }
+
             function bindEvents() {
+                if (els.citySelect) {
+                    els.citySelect.addEventListener('change', function() {
+                        navigateToCity(els.citySelect.value);
+                    });
+                }
+
                 if (els.searchInput) {
                     els.searchInput.addEventListener('input', render);
                 }
@@ -1286,7 +1411,7 @@
                 state.map = L.map(els.routeMap, {
                     zoomControl: true,
                     scrollWheelZoom: false
-                }).setView([-22.4946, -48.5588], 13);
+                }).setView([state.cidade.centro.lat, state.cidade.centro.lng], state.cidade.centro.zoom);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,

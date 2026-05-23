@@ -1,0 +1,18 @@
+{
+  "slug": "barra-bonita-sp",
+  "nome": "Barra Bonita",
+  "uf": "SP",
+  "marca": "BarraBus",
+  "titulo": "Transporte publico em tempo real",
+  "descricao": "Encontre pontos, linhas e horarios de onibus em Barra Bonita.",
+  "centro": {
+    "lat": -22.4946,
+    "lng": -48.5588,
+    "zoom": 13
+  },
+  "contatoComercial": {
+    "nome": "Equipe BarraBus",
+    "whatsapp": "",
+    "email": ""
+  }
+}

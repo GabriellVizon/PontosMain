@@ -1,0 +1,18 @@
+{
+  "slug": "jau-sp",
+  "nome": "Jau",
+  "uf": "SP",
+  "marca": "JauBus",
+  "titulo": "Transporte publico em tempo real",
+  "descricao": "Encontre pontos, linhas e horarios de onibus em Jau.",
+  "centro": {
+    "lat": -22.2936,
+    "lng": -48.5592,
+    "zoom": 13
+  },
+  "contatoComercial": {
+    "nome": "Sua empresa",
+    "whatsapp": "",
+    "email": ""
+  }
+}

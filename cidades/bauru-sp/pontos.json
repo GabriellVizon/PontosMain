@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "linhaId": 1,
+    "ordem": 1,
+    "nome": "Ponto Central",
+    "endereco": "Centro",
+    "bairro": "Centro",
+    "lat": -22.3145,
+    "lng": -49.0587
+  }
+]

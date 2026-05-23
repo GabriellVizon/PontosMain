@@ -1,0 +1,18 @@
+{
+  "slug": "bauru-sp",
+  "nome": "Bauru",
+  "uf": "SP",
+  "marca": "BauruBus",
+  "titulo": "Transporte publico em tempo real",
+  "descricao": "Encontre pontos, linhas e horarios de onibus em Bauru.",
+  "centro": {
+    "lat": -22.3145,
+    "lng": -49.0587,
+    "zoom": 13
+  },
+  "contatoComercial": {
+    "nome": "Sua empresa",
+    "whatsapp": "",
+    "email": ""
+  }
+}
